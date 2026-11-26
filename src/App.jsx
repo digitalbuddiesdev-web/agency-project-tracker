@@ -282,13 +282,16 @@ function AppInner({ user }) {
     <div className="app-shell">
       <header className="header">
         <div className="header-inner">
-          <div>
-            <h1><span className="brand-dot" />Agency Project Tracker</h1>
-            <div className="sub">
-              Signed in as {user?.email} •{' '}
-              <span className="admin-pill" style={{ fontSize: 11, padding: '2px 8px' }}>
-                {ROLE_BADGE[role]?.label || role}
-              </span>
+          <div className="brand-wrapper">
+            <div className="brand-emblem">DB</div>
+            <div>
+              <h1>Agency Project Tracker</h1>
+              <div className="sub">
+                Signed in as {user?.email} •{' '}
+                <span className="admin-pill" style={{ fontSize: 11, padding: '2px 8px' }}>
+                  {ROLE_BADGE[role]?.label || role}
+                </span>
+              </div>
             </div>
           </div>
           <div className="header-actions">
@@ -427,20 +430,26 @@ function Dashboard({ projects, stats, onOpen, onClickNew }) {
   return (
     <div className="dash-grid">
       <div className="stat-cards">
-        <StatCard num={stats.total} label="Total Projects" color="#5b8cff" sub={`${stats.active} active`} />
-        <StatCard num={stats.production} label="Production Ready" color="#2fd18a" />
-        <StatCard num={stats.hours} label="Total Hours" color="#a78bfa" />
-        <StatCard num={stats.days} label="Total Days" color="#38bdf8" />
-        <StatCard num={stats.avgProgress + '%'} label="Avg Progress" color="#f5a623" />
+        <StatCard num={stats.total} label="Total Projects" color="#4f6bf5" icon="📁" sub={`${stats.active} currently active`} />
+        <StatCard num={stats.production} label="Production Ready" color="#10b981" icon="🚀" sub="Shipped to production" />
+        <StatCard num={stats.hours} label="Total Hours" color="#8b5cf6" icon="⏱️" sub="Invested engineering time" />
+        <StatCard num={stats.days} label="Total Days" color="#06b6d4" icon="📅" sub="Cumulative duration" />
+        <StatCard num={stats.avgProgress + '%'} label="Avg Progress" color="#f59e0b" icon="📈" sub="Across all initiatives" />
       </div>
 
       <div className="dash-grid" style={{ gridTemplateColumns: '1.4fr 1fr' }}>
         <div className="panel">
-          <div className="panel-head"><h3>Quick Overview</h3><div className="muted">Latest activity across projects</div></div>
+          <div className="panel-head">
+            <h3>Quick Overview</h3>
+            <div className="muted">Latest activity across active & recent projects</div>
+          </div>
           <div className="recent-list">
             {recent.map((p) => (
               <div className="recent-item" key={p.id} onClick={() => onOpen(p)} style={{ cursor: 'pointer' }}>
-                <span className={`badge ${STATUS_BADGE[p.status] || 'pending'}`}>{p.status}</span>
+                <span className={`badge ${STATUS_BADGE[p.status] || 'pending'}`}>
+                  <span className="dot" style={{ background: STATUS_COLORS[STATUS_BADGE[p.status] || 'pending'] }} />
+                  {p.status}
+                </span>
                 <div className="info">
                   <div className="name">{p.name}</div>
                   <div className="meta">{p.client || '—'} · Updated {fmtDate(p.updated_at)}</div>
@@ -448,17 +457,25 @@ function Dashboard({ projects, stats, onOpen, onClickNew }) {
                 <Progress val={p.progress} />
               </div>
             ))}
+            {recent.length === 0 && (
+              <div style={{ padding: '30px 20px', textAlign: 'center', color: 'var(--muted)' }}>
+                No recent projects found.
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="dash-grid" style={{ gap: 16 }}>
+        <div className="dash-grid" style={{ gap: 18 }}>
           <div className="panel">
-            <div className="panel-head"><h3>Status Breakdown</h3></div>
+            <div className="panel-head">
+              <h3>Status Breakdown</h3>
+              <div className="muted">{projects.length} Total</div>
+            </div>
             <div className="status-bars">
               {Object.entries(byStatus).sort((a, b) => b[1].count - a[1].count).map(([k, s]) => (
                 <div className="status-row" key={k}>
                   <span className="name" style={{ textTransform: 'capitalize' }}>
-                    <span className="dot" style={{ background: s.color }} />{s.label}
+                    <span className="dot" style={{ background: s.color, color: s.color }} />{s.label}
                   </span>
                   <div className="track"><div className="fill" style={{ width: (s.count / maxCount) * 100 + '%', background: s.color }} /></div>
                   <span className="count">{s.count}</span>
@@ -468,15 +485,20 @@ function Dashboard({ projects, stats, onOpen, onClickNew }) {
           </div>
 
           <div className="panel">
-            <div className="panel-head"><h3>Top Projects by Hours</h3></div>
+            <div className="panel-head">
+              <h3>Top Projects by Hours</h3>
+              <div className="muted">Highest effort</div>
+            </div>
             <div className="recent-list">
               {[...projects].sort((a, b) => (Number(b.hours) || 0) - (Number(a.hours) || 0)).slice(0, 4).map((p) => (
                 <div className="recent-item" key={p.id} onClick={() => onOpen(p)} style={{ cursor: 'pointer' }}>
                   <div className="info">
                     <div className="name">{p.name}</div>
-                    <div className="meta">{p.hours ?? 0} hrs · {p.duration ?? 0} days</div>
+                    <div className="meta">{p.client || '—'} · {p.duration ?? 0} days</div>
                   </div>
-                  <strong style={{ fontSize: 14 }}>{p.hours ?? '—'}</strong>
+                  <strong style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--text)' }}>
+                    {p.hours ?? 0}h
+                  </strong>
                 </div>
               ))}
             </div>
@@ -487,11 +509,16 @@ function Dashboard({ projects, stats, onOpen, onClickNew }) {
   )
 }
 
-function StatCard({ num, label, color, sub }) {
+function StatCard({ num, label, color, sub, icon }) {
   return (
     <div className="stat-card" style={{ '--stat-c': color }}>
-      <div className="num">{num}</div>
-      <div className="label">{label}</div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div>
+          <div className="num">{num}</div>
+          <div className="label">{label}</div>
+        </div>
+        {icon && <span style={{ fontSize: 22, opacity: 0.75 }}>{icon}</span>}
+      </div>
       {sub && <div className="sub">{sub}</div>}
     </div>
   )
@@ -499,11 +526,13 @@ function StatCard({ num, label, color, sub }) {
 
 function Progress({ val }) {
   const v = Math.min(100, Math.max(0, Number(val) || 0))
-  const color = v >= 100 ? '#2fd18a' : v >= 50 ? '#5b8cff' : '#f5a623'
+  const color = v >= 100 ? 'var(--green)' : v >= 50 ? 'var(--accent)' : 'var(--amber)'
   return (
     <div className="progress-pill">
-      <div className="progress-bar"><div className="progress-fill" style={{ width: v + '%', background: color }} /></div>
-      <span style={{ fontSize: 12, color: 'var(--muted)', minWidth: 30 }}>{v}%</span>
+      <div className="progress-bar">
+        <div className="progress-fill" style={{ width: v + '%', background: color }} />
+      </div>
+      <span className="progress-val-text">{v}%</span>
     </div>
   )
 }
