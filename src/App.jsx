@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react'
 import { supabase } from './lib/supabase'
+import DocumentsView from './components/DocumentsView'
 import './App.css'
 
 const STATUS_BADGE = {
@@ -140,10 +141,19 @@ function AppInner({ user }) {
   const [editing, setEditing] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [viewing, setViewing] = useState(null)
+  const [toasts, setToasts] = useState([])
 
   const role = profile?.role || 'owner' // fresh signups with no profile can still work
   const canEdit = role !== 'viewer'
   const ownerId = profile?.owner_id || user.id
+
+  const addToast = useCallback((msg, type = 'info') => {
+    const id = Date.now() + Math.random()
+    setToasts((prev) => [...prev, { id, msg, type }])
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id))
+    }, 4200)
+  }, [])
 
   useEffect(() => {
     (async () => {
@@ -163,12 +173,12 @@ function AppInner({ user }) {
       .select('*')
       .order('updated_at', { ascending: false })
     if (error) {
-      alert('Failed to load projects: ' + error.message)
+      addToast('Failed to load projects: ' + error.message, 'error')
     } else {
       setProjects(data || [])
     }
     setLoading(false)
-  }, [])
+  }, [addToast])
 
   useEffect(() => { fetchProjects() }, [fetchProjects])
 
@@ -202,7 +212,8 @@ function AppInner({ user }) {
     } else {
       ;({ error: err } = await supabase.from('projects').insert({ ...payload, owner_id: ownerId }))
     }
-    if (err) { alert('Save failed: ' + err.message); return false }
+    if (err) { addToast('Save failed: ' + err.message, 'error'); return false }
+    addToast(editing ? `Updated "${form.name}"` : `Created project "${form.name}"`, 'success')
     fetchProjects()
     setShowForm(false)
     setEditing(null)
@@ -212,7 +223,8 @@ function AppInner({ user }) {
   const deleteProject = async (id, name) => {
     if (!confirm('Delete "' + name + '"?')) return
     const { error } = await supabase.from('projects').delete().eq('id', id)
-    if (error) { alert('Delete failed: ' + error.message); return }
+    if (error) { addToast('Delete failed: ' + error.message, 'error'); return }
+    addToast(`Deleted "${name}"`, 'success')
     fetchProjects()
   }
 
@@ -221,7 +233,8 @@ function AppInner({ user }) {
       .from('projects')
       .update({ status, updated_at: new Date().toISOString() })
       .eq('id', id)
-    if (error) { alert('Status update failed: ' + error.message); return }
+    if (error) { addToast('Status update failed: ' + error.message, 'error'); return }
+    addToast(`Status updated to "${status}"`, 'success')
     fetchProjects()
   }
 
@@ -251,13 +264,32 @@ function AppInner({ user }) {
     avgProgress: projects.length ? Math.round(projects.reduce((s, p) => s + (Number(p.progress) || 0), 0) / projects.length) : 0,
   }
 
+  const tabs = [
+    { id: 'dashboard', label: 'Dashboard' },
+    { id: 'board', label: 'Board' },
+    { id: 'table', label: 'Table' },
+    { id: 'documents', label: 'Documents' },
+    ...(role === 'owner' ? [{ id: 'people', label: 'People' }] : []),
+  ]
+
+  const ROLE_BADGE = {
+    owner: { label: 'Admin', color: 'var(--accent)' },
+    intern: { label: 'Intern', color: 'var(--amber)' },
+    viewer: { label: 'Boss (Read-only)', color: 'var(--green)' },
+  }
+
   return (
     <div className="app-shell">
       <header className="header">
         <div className="header-inner">
           <div>
             <h1><span className="brand-dot" />Agency Project Tracker</h1>
-            <div className="sub">Signed in as {user?.email}</div>
+            <div className="sub">
+              Signed in as {user?.email} •{' '}
+              <span className="admin-pill" style={{ fontSize: 11, padding: '2px 8px' }}>
+                {ROLE_BADGE[role]?.label || role}
+              </span>
+            </div>
           </div>
           <div className="header-actions">
             <button onClick={() => exportCSV(filtered)}>Export CSV</button>
@@ -267,9 +299,14 @@ function AppInner({ user }) {
           </div>
         </div>
         <div className="tabs">
-          {['dashboard', 'board', 'table', ...(role === 'owner' ? ['people'] : [])].map((v) => (
-            <button key={v} className={`tab ${view === v ? 'active' : ''}`} onClick={() => setView(v)}>
-              {v === 'dashboard' ? 'Dashboard' : v === 'board' ? 'Board' : v === 'table' ? 'Table' : 'People'}
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              className={`tab ${view === t.id ? 'active' : ''}`}
+              onClick={() => setView(t.id)}
+            >
+              {t.label}
+              {t.id === 'table' && <span className="tab-badge">{filtered.length}</span>}
             </button>
           ))}
         </div>
@@ -278,6 +315,8 @@ function AppInner({ user }) {
       <main className="main">
         {loading ? (
           <div className="empty">Loading projects...</div>
+        ) : view === 'documents' ? (
+          <DocumentsView ownerId={ownerId} user={user} role={role} onNotify={addToast} />
         ) : view === 'people' ? (
           <PeopleView ownerId={ownerId} />
         ) : view === 'dashboard' ? (
@@ -335,6 +374,22 @@ function AppInner({ user }) {
       )}
 
       {viewing && <ProjectView project={viewing} onClose={() => setViewing(null)} canEdit={canEdit} onEdit={() => { setEditing(viewing); setShowForm(true); setViewing(null) }} />}
+
+      {/* Floating Toast Notification System */}
+      <div className="toast-container">
+        {toasts.map((t) => (
+          <div key={t.id} className={`toast ${t.type}`}>
+            <span>{t.msg}</span>
+            <button
+              className="ghost"
+              style={{ padding: '2px 6px', fontSize: 11 }}
+              onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}
+            >
+              ✕
+            </button>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
@@ -461,11 +516,45 @@ function BoardView({ projects, filters, onSetQ, onSetStatus, onSetSort, onOpen, 
   const [overCol, setOverCol] = useState(null)
   const dragCount = useRef({})
 
+  // Apply search query and status filter to projects
+  const filtered = projects.filter((p) => {
+    const matchStatus = !filters.statusFilter || p.status === filters.statusFilter
+    const q = (filters.q || '').toLowerCase().trim()
+    const matchQ =
+      !q ||
+      (p.name + ' ' + (p.client || '') + ' ' + (p.tech || '') + ' ' + (p.scope || '')).toLowerCase().includes(q)
+    return matchStatus && matchQ
+  })
+
+  // Sorter function according to sortField
+  const sortCards = (list) => {
+    return [...list].sort((a, b) => {
+      const s = {
+        name: (x, y) => x.name.localeCompare(y.name),
+        client: (x, y) => (x.client || '').localeCompare(y.client || ''),
+        start: (x, y) => (x.start || '').localeCompare(y.start || ''),
+        progress: (x, y) => (Number(x.progress) || 0) - (Number(y.progress) || 0),
+        duration: (x, y) => (Number(x.duration) || 0) - (Number(y.duration) || 0),
+        lastActivity: (x, y) => (y.last_activity || '').localeCompare(x.last_activity || ''),
+      }[filters.sortField || 'lastActivity']
+      return s ? s(a, b) : 0
+    })
+  }
+
+  // Display columns: if status filter is set, show only that column; otherwise show active columns
   const present = new Set(projects.map((p) => p.status))
-  const cols = BOARD_ORDER.filter((c) => present.has(c))
+  let cols = BOARD_ORDER.filter((c) => present.has(c))
   const extras = [...new Set(projects.map((p) => p.status))].filter((s) => !BOARD_ORDER.includes(s))
-  const allCols = [...cols, ...extras]
-  const groups = allCols.map((c) => ({ col: c, list: projects.filter((p) => p.status === c) }))
+  let allCols = [...cols, ...extras]
+
+  if (filters.statusFilter) {
+    allCols = [filters.statusFilter]
+  }
+
+  const groups = allCols.map((c) => ({
+    col: c,
+    list: sortCards(filtered.filter((p) => p.status === c)),
+  }))
 
   const onDrop = (col) => {
     setOverCol(null)
@@ -518,11 +607,21 @@ function BoardView({ projects, filters, onSetQ, onSetStatus, onSetSort, onOpen, 
                   </div>
                 </div>
               ))}
+              {list.length === 0 && (
+                <div style={{ padding: '20px 10px', textAlign: 'center', color: 'var(--muted-2)', fontSize: 12 }}>
+                  {canDrag ? 'Drop cards here' : 'No projects'}
+                </div>
+              )}
             </div>
           </div>
         ))}
       </div>
-      {projects.length === 0 && <div className="empty"><div className="big">🗂</div>No projects yet. Click "+ New Project" to begin.</div>}
+      {filtered.length === 0 && (
+        <div className="empty">
+          <div className="big">🗂</div>
+          No projects match the current filter.
+        </div>
+      )}
     </>
   )
 }
@@ -678,9 +777,10 @@ function ProjectForm({ initial, onCancel, onSave }) {
   const submit = (e) => {
     e.preventDefault()
     if (!form.name.trim()) { setError('Project name is required'); return }
-    let duration = form.duration
+    let duration = form.duration ? Number(form.duration) : null
     if (!duration && form.start && form.lastActivity) {
-      duration = Math.max(1, Math.round((new Date(form.lastActivity) - new Date(form.start)) / 86400000)) + 1
+      const diff = Math.round((new Date(form.lastActivity) - new Date(form.start)) / 86400000)
+      duration = Math.max(1, diff >= 0 ? diff + 1 : 1)
     }
     onSave({ ...form, name: form.name.trim(), duration })
   }
@@ -781,7 +881,12 @@ function download(content, filename, type) {
 // ---- Misc ----
 function fmtDate(d) {
   if (!d) return '—'
+  if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d)) {
+    const [y, m, day] = d.slice(0, 10).split('-')
+    return `${day}-${m}-${y}`
+  }
   const dt = new Date(d)
+  if (isNaN(dt.getTime())) return '—'
   const day = String(dt.getDate()).padStart(2, '0')
   const mon = String(dt.getMonth() + 1).padStart(2, '0')
   return `${day}-${mon}-${dt.getFullYear()}`

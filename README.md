@@ -1,59 +1,58 @@
 # Agency Project Tracker
 
-A web-based project tracker for Digital Buddies, backed by Supabase with per-user accounts. Track projects with dates, duration, status, client, scope, tech stack, team, hours, and billing.
+A web-based project & document tracker for Digital Buddies, backed by Supabase with shared workspaces, role-based access control, and storage. Track agency projects, manage team members, and securely share workspace documents with rich interactive previews.
 
 ## Stack
 
-- React 18 + Vite 5
-- Supabase (Postgres + Auth + RLS) — per-user data isolation
+- **Frontend:** React 18 + Vite 5 + Vanilla CSS
+- **Backend & Database:** Supabase (PostgreSQL + Auth + Storage + Row-Level Security)
+- **Deployment:** Vercel (SPA with Serverless `/api/create-user`)
+
+## Roles & Access Control
+
+- **Admin (Workspace Owner):** Full project management, team member creation/role management, and exclusive permission to upload or delete workspace documents.
+- **Intern:** Can view, create, and update projects. Can view, preview, and download documents.
+- **Boss (Viewer):** Read-only visibility into projects and documents with download and preview access.
 
 ## Setup
 
 1. **Install dependencies**
-   ```
+   ```bash
    npm install
    ```
 
-2. **Create the database table (required before first use)**
+2. **Database & Storage Setup**
+   - For a fresh database, run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor.
+   - If upgrading an existing database to add the **Documents** section, run [`supabase/migration_documents.sql`](supabase/migration_documents.sql).
+   - This sets up the `documents` table, storage bucket, and RLS policies ensuring only admins can upload/delete documents while all workspace members can view, preview, and download them.
 
-   Open the Supabase dashboard → **SQL Editor** and run the contents of
-   [`supabase/schema.sql`](supabase/schema.sql). This creates the `projects`
-   table and enables Row-Level Security so each user only sees their own rows.
-
-3. **Configure env**
-
-   Copy `.env` (already populated) or create `.env.local` with:
-   ```
-   VITE_SUPABASE_URL=https://qokrbtaoijvmxzqdjfje.supabase.co
+3. **Configure Environment Variables**
+   Ensure `.env` contains:
+   ```env
+   VITE_SUPABASE_URL=https://<your-project>.supabase.co
    VITE_SUPABASE_ANON_KEY=sb_publishable_...
+   SUPABASE_SERVICE_ROLE_KEY=sb_secret_... # for Vercel /api/create-user serverless function
    ```
 
-4. **Run**
-   ```
+4. **Run Development Server**
+   ```bash
    npm run dev
    ```
-   Open the printed URL (e.g. http://localhost:5173).
 
-## Usage
+## Features
 
-- **Sign up** with an email/password on first visit (per-user account).
-- Each user has their own isolated project list via RLS.
-- Add / edit / delete projects with the buttons in the table.
-- Filter by status, search, sort.
-- Export filtered list to CSV or JSON.
-
-## Build for production
-
-```
-npm run build
-npm run preview
-```
-
-Deploy the `dist/` folder to any static host (Vercel, Netlify, etc.).
-
-## Security note
-
-- The anon/publishable key is safe to ship in the frontend — it is restricted by RLS.
-- The **Postgres connection string** (`postgresql://postgres:...@db...`) is the
-  database superuser credential and must **never** be placed in the frontend,
-  committed, or shared. It is only needed for admin SQL via the dashboard.
+- **Dashboard:** Real-time analytics, status breakdowns, hours metrics, and quick overviews.
+- **Kanban Board:** Drag-and-drop status workflows with live search, column filtering, and sorting.
+- **Project Table:** Search, filter by status, sort by dates/progress/hours, and export to CSV/JSON.
+- **Documents Section:**
+  - **Admin-Only Upload:** Drag-and-drop or browse files with category tags, custom display names, and notes.
+  - **Team-Wide Downloads:** One-click downloads with preserved original filenames.
+  - **Rich Interactive Previews:**
+    - **PDFs:** Embedded viewer with page navigation and zoom.
+    - **Images:** High-res responsive viewer with zoom controls.
+    - **Code/Text:** Formatted syntax viewer with copy-to-clipboard.
+    - **Audio/Video:** Native HTML5 media players.
+    - **Office/Spreadsheet/ZIP:** Formatted file cards with direct download options.
+  - **Full-Screen Mode:** Toggle full-screen previews on any device.
+- **People Management (Admin only):** Create accounts without email verification, assign roles, and generate recovery reset links.
+- **Toast Notifications:** Non-intrusive floating feedback for actions and error handling.

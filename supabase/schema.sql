@@ -147,3 +147,81 @@ begin
   return 'ok';
 end;
 $$;
+
+-- 6) documents — admin uploads, all workspace members can view & download
+create table if not exists public.documents (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  uploaded_by uuid references auth.users(id) on delete set null,
+  uploaded_by_email text,
+  name text not null,
+  file_name text not null,
+  file_path text not null,
+  file_size bigint default 0,
+  file_type text,
+  category text default 'General',
+  description text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.documents enable row level security;
+
+create or replace function public.is_workspace_owner(p_owner_id uuid)
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$
+  select p_owner_id = auth.uid()
+     or exists (
+        select 1 from public.profiles
+        where owner_id = p_owner_id
+          and user_id = auth.uid()
+          and role = 'owner'
+     );
+$$;
+
+drop policy if exists "documents select member" on public.documents;
+drop policy if exists "documents insert admin" on public.documents;
+drop policy if exists "documents update admin" on public.documents;
+drop policy if exists "documents delete admin" on public.documents;
+
+create policy "documents select member" on public.documents
+  for select using (public.is_workspace_member(owner_id));
+
+create policy "documents insert admin" on public.documents
+  for insert with check (public.is_workspace_owner(owner_id));
+
+create policy "documents update admin" on public.documents
+  for update using (public.is_workspace_owner(owner_id));
+
+create policy "documents delete admin" on public.documents
+  for delete using (public.is_workspace_owner(owner_id));
+
+-- 7) Supabase Storage Bucket 'Documents' (and 'documents')
+insert into storage.buckets (id, name, public)
+values ('Documents', 'Documents', true)
+on conflict (id) do update set public = true;
+
+insert into storage.buckets (id, name, public)
+values ('documents', 'documents', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "Documents Public/Auth Read" on storage.objects;
+create policy "Documents Public/Auth Read" on storage.objects
+  for select using (bucket_id in ('Documents', 'documents'));
+
+drop policy if exists "Documents Admin Insert" on storage.objects;
+create policy "Documents Admin Insert" on storage.objects
+  for insert with check (
+    bucket_id in ('Documents', 'documents')
+    and auth.role() = 'authenticated'
+  );
+
+drop policy if exists "Documents Admin Delete" on storage.objects;
+create policy "Documents Admin Delete" on storage.objects
+  for delete using (
+    bucket_id in ('Documents', 'documents')
+    and auth.role() = 'authenticated'
+  );
