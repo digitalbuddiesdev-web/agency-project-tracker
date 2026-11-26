@@ -1,6 +1,18 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react'
 import { supabase } from './lib/supabase'
 import DocumentsView from './components/DocumentsView'
+import {
+  IconFolder,
+  IconRocket,
+  IconClock,
+  IconCalendar,
+  IconTrendingUp,
+  IconSearch,
+  IconDownload,
+  IconPlus,
+  IconInbox,
+  IconX,
+} from './components/Icons'
 import './App.css'
 
 const STATUS_BADGE = {
@@ -295,9 +307,17 @@ function AppInner({ user }) {
             </div>
           </div>
           <div className="header-actions">
-            <button onClick={() => exportCSV(filtered)}>Export CSV</button>
-            <button onClick={() => exportJSON(filtered)}>Export JSON</button>
-            {canEdit && <button className="primary" onClick={() => { setEditing(null); setShowForm(true) }}>+ New Project</button>}
+            <button onClick={() => exportCSV(filtered)}>
+              <IconDownload size={14} /> Export CSV
+            </button>
+            <button onClick={() => exportJSON(filtered)}>
+              <IconDownload size={14} /> Export JSON
+            </button>
+            {canEdit && (
+              <button className="primary" onClick={() => { setEditing(null); setShowForm(true) }}>
+                <IconPlus size={15} /> New Project
+              </button>
+            )}
             <button onClick={signOut}>Sign Out</button>
           </div>
         </div>
@@ -330,7 +350,11 @@ function AppInner({ user }) {
           <>
             <Toolbar q={q} setQ={setQ} statusFilter={statusFilter} setStatusFilter={setStatusFilter} sortField={sortField} setSortField={setSortField} />
             {filtered.length === 0 ? (
-              <div className="empty"><div className="big">📭</div>No projects found.</div>
+              <div className="empty">
+                <div className="big"><IconInbox size={48} color="var(--muted-2)" /></div>
+                <h3>No projects found</h3>
+                <p className="muted">Try adjusting your search query or status filter.</p>
+              </div>
             ) : (
               <div className="table-wrap">
                 <table className="table">
@@ -385,10 +409,11 @@ function AppInner({ user }) {
             <span>{t.msg}</span>
             <button
               className="ghost"
-              style={{ padding: '2px 6px', fontSize: 11 }}
+              style={{ padding: '4px', display: 'flex', alignItems: 'center' }}
               onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}
+              title="Dismiss"
             >
-              ✕
+              <IconX size={13} />
             </button>
           </div>
         ))}
@@ -400,7 +425,15 @@ function AppInner({ user }) {
 function Toolbar({ q, setQ, statusFilter, setStatusFilter, sortField, setSortField }) {
   return (
     <div className="toolbar">
-      <input type="search" placeholder="Search projects..." value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="doc-search-wrap" style={{ flex: 1 }}>
+        <IconSearch size={15} className="search-icon" />
+        <input type="search" placeholder="Search projects by name, client, tech, or scope..." value={q} onChange={(e) => setQ(e.target.value)} />
+        {q && (
+          <button className="ghost clear-btn" onClick={() => setQ('')} title="Clear search">
+            <IconX size={13} />
+          </button>
+        )}
+      </div>
       <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
         <option value="">All Statuses</option>
         {Object.keys(STATUS_BADGE).map((s) => <option key={s}>{s}</option>)}
@@ -430,11 +463,11 @@ function Dashboard({ projects, stats, onOpen, onClickNew }) {
   return (
     <div className="dash-grid">
       <div className="stat-cards">
-        <StatCard num={stats.total} label="Total Projects" color="#4f6bf5" icon="📁" sub={`${stats.active} currently active`} />
-        <StatCard num={stats.production} label="Production Ready" color="#10b981" icon="🚀" sub="Shipped to production" />
-        <StatCard num={stats.hours} label="Total Hours" color="#8b5cf6" icon="⏱️" sub="Invested engineering time" />
-        <StatCard num={stats.days} label="Total Days" color="#06b6d4" icon="📅" sub="Cumulative duration" />
-        <StatCard num={stats.avgProgress + '%'} label="Avg Progress" color="#f59e0b" icon="📈" sub="Across all initiatives" />
+        <StatCard num={stats.total} label="Total Projects" color="#4f6bf5" icon={<IconFolder size={22} color="#4f6bf5" />} sub={`${stats.active} currently active`} />
+        <StatCard num={stats.production} label="Production Ready" color="#10b981" icon={<IconRocket size={22} color="#10b981" />} sub="Shipped to production" />
+        <StatCard num={stats.hours} label="Total Hours" color="#8b5cf6" icon={<IconClock size={22} color="#8b5cf6" />} sub="Invested engineering time" />
+        <StatCard num={stats.days} label="Total Days" color="#06b6d4" icon={<IconCalendar size={22} color="#06b6d4" />} sub="Cumulative duration" />
+        <StatCard num={stats.avgProgress + '%'} label="Avg Progress" color="#f59e0b" icon={<IconTrendingUp size={22} color="#f59e0b" />} sub="Across all initiatives" />
       </div>
 
       <div className="dash-grid" style={{ gridTemplateColumns: '1.4fr 1fr' }}>
@@ -630,8 +663,8 @@ function BoardView({ projects, filters, onSetQ, onSetStatus, onSetSort, onOpen, 
                   <div className="client">{p.client || '—'}</div>
                   {p.progress != null && <div style={{ marginTop: 10 }}><Progress val={p.progress} /></div>}
                   <div className="meta">
-                    {p.duration ? <span>⏱ {p.duration}d</span> : ''}
-                    {p.hours ? <span>🕐 {p.hours}h</span> : ''}
+                    {p.duration ? <span><IconCalendar size={12} /> {p.duration}d</span> : ''}
+                    {p.hours ? <span><IconClock size={12} /> {p.hours}h</span> : ''}
                     {p.last_activity ? <span>{fmtDate(p.last_activity)}</span> : ''}
                   </div>
                 </div>
@@ -647,8 +680,9 @@ function BoardView({ projects, filters, onSetQ, onSetStatus, onSetSort, onOpen, 
       </div>
       {filtered.length === 0 && (
         <div className="empty">
-          <div className="big">🗂</div>
-          No projects match the current filter.
+          <div className="big"><IconInbox size={48} color="var(--muted-2)" /></div>
+          <h3>No matching projects</h3>
+          <p className="muted">Try adjusting your search query or status filter.</p>
         </div>
       )}
     </>

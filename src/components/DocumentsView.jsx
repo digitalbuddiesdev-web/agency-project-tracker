@@ -1,5 +1,31 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabase'
+import {
+  IconFileText,
+  IconFileSpreadsheet,
+  IconPresentation,
+  IconImage,
+  IconCode,
+  IconMusic,
+  IconVideo,
+  IconArchive,
+  IconFile,
+  IconSearch,
+  IconDownload,
+  IconEye,
+  IconTrash,
+  IconX,
+  IconPlus,
+  IconLink,
+  IconMaximize,
+  IconMinimize,
+  IconGrid,
+  IconList,
+  IconUploadCloud,
+  IconAlertTriangle,
+  IconInbox,
+  IconCopy,
+} from './Icons'
 
 export const BUCKET_NAME = 'Documents'
 
@@ -41,33 +67,33 @@ export function getFileTypeInfo(mimeType = '', filename = '') {
   const mime = (mimeType || '').toLowerCase()
 
   if (mime.includes('pdf') || ext === 'pdf') {
-    return { kind: 'pdf', label: 'PDF Document', color: '#ef5b57', icon: '📄' }
+    return { kind: 'pdf', label: 'PDF Document', color: '#f43f5e', iconComponent: IconFileText }
   }
   if (mime.startsWith('image/') || ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'bmp'].includes(ext)) {
-    return { kind: 'image', label: 'Image', color: '#38bdf8', icon: '🖼️' }
+    return { kind: 'image', label: 'Image', color: '#06b6d4', iconComponent: IconImage }
   }
   if (['doc', 'docx'].includes(ext) || mime.includes('word') || mime.includes('document')) {
-    return { kind: 'word', label: 'Word Document', color: '#5b8cff', icon: '📝' }
+    return { kind: 'word', label: 'Word Document', color: '#4f6bf5', iconComponent: IconFileText }
   }
   if (['xls', 'xlsx', 'csv'].includes(ext) || mime.includes('sheet') || mime.includes('excel') || mime.includes('csv')) {
-    return { kind: 'spreadsheet', label: 'Spreadsheet', color: '#2fd18a', icon: '📊' }
+    return { kind: 'spreadsheet', label: 'Spreadsheet', color: '#10b981', iconComponent: IconFileSpreadsheet }
   }
   if (['ppt', 'pptx'].includes(ext) || mime.includes('presentation') || mime.includes('powerpoint')) {
-    return { kind: 'presentation', label: 'Presentation', color: '#f5a623', icon: '📽️' }
+    return { kind: 'presentation', label: 'Presentation', color: '#f59e0b', iconComponent: IconPresentation }
   }
   if (mime.startsWith('text/') || ['txt', 'md', 'json', 'js', 'jsx', 'ts', 'tsx', 'html', 'css', 'sql', 'py', 'xml', 'yaml', 'yml'].includes(ext)) {
-    return { kind: 'text', label: 'Text / Code', color: '#a78bfa', icon: '📜' }
+    return { kind: 'text', label: 'Text / Code', color: '#8b5cf6', iconComponent: IconCode }
   }
   if (mime.startsWith('audio/') || ['mp3', 'wav', 'ogg', 'm4a'].includes(ext)) {
-    return { kind: 'audio', label: 'Audio', color: '#ec4899', icon: '🎵' }
+    return { kind: 'audio', label: 'Audio', color: '#ec4899', iconComponent: IconMusic }
   }
   if (mime.startsWith('video/') || ['mp4', 'webm', 'mov', 'mkv'].includes(ext)) {
-    return { kind: 'video', label: 'Video', color: '#8b5cf6', icon: '🎬' }
+    return { kind: 'video', label: 'Video', color: '#a855f7', iconComponent: IconVideo }
   }
   if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext) || mime.includes('zip') || mime.includes('compressed')) {
-    return { kind: 'archive', label: 'Archive', color: '#f59e0b', icon: '📦' }
+    return { kind: 'archive', label: 'Archive', color: '#f97316', iconComponent: IconArchive }
   }
-  return { kind: 'generic', label: 'File', color: '#9aa3b7', icon: '📁' }
+  return { kind: 'generic', label: 'File', color: '#8b95a8', iconComponent: IconFile }
 }
 
 const CATEGORIES = ['All', 'General', 'Contract', 'Design Spec', 'Proposal', 'Invoice', 'Asset', 'Technical']
@@ -231,7 +257,7 @@ export default function DocumentsView({ ownerId, user, role, onNotify }) {
               className="primary upload-btn"
               onClick={() => setShowUploadModal(true)}
             >
-              <span style={{ fontSize: 16 }}>+</span> Upload Document
+              <IconPlus size={15} /> Upload Document
             </button>
           )}
         </div>
@@ -240,7 +266,7 @@ export default function DocumentsView({ ownerId, user, role, onNotify }) {
       {/* Toolbar / Filters */}
       <div className="doc-toolbar">
         <div className="doc-search-wrap">
-          <span className="search-icon">🔍</span>
+          <IconSearch size={15} className="search-icon" />
           <input
             type="search"
             placeholder="Search documents by name, category, or uploader..."
@@ -248,8 +274,8 @@ export default function DocumentsView({ ownerId, user, role, onNotify }) {
             onChange={(e) => setSearch(e.target.value)}
           />
           {search && (
-            <button className="ghost clear-btn" onClick={() => setSearch('')}>
-              ✕
+            <button className="ghost clear-btn" onClick={() => setSearch('')} title="Clear search">
+              <IconX size={13} />
             </button>
           )}
         </div>
@@ -273,14 +299,14 @@ export default function DocumentsView({ ownerId, user, role, onNotify }) {
               onClick={() => setViewMode('grid')}
               title="Grid View"
             >
-              ⊞
+              <IconGrid size={15} />
             </button>
             <button
               className={`icon-btn ${viewMode === 'table' ? 'active' : ''}`}
               onClick={() => setViewMode('table')}
               title="Table View"
             >
-              ☰
+              <IconList size={15} />
             </button>
           </div>
         </div>
@@ -294,7 +320,9 @@ export default function DocumentsView({ ownerId, user, role, onNotify }) {
         </div>
       ) : filteredDocs.length === 0 ? (
         <div className="empty">
-          <div className="big">📂</div>
+          <div className="big">
+            <IconInbox size={48} color="var(--muted-2)" />
+          </div>
           <h3>No documents found</h3>
           <p className="muted">
             {search || categoryFilter !== 'All'
@@ -306,10 +334,10 @@ export default function DocumentsView({ ownerId, user, role, onNotify }) {
           {isAdmin && !search && categoryFilter === 'All' && (
             <button
               className="primary"
-              style={{ marginTop: 12 }}
+              style={{ marginTop: 14 }}
               onClick={() => setShowUploadModal(true)}
             >
-              + Upload First Document
+              <IconPlus size={15} /> Upload First Document
             </button>
           )}
         </div>
@@ -318,6 +346,7 @@ export default function DocumentsView({ ownerId, user, role, onNotify }) {
         <div className="doc-grid">
           {filteredDocs.map((doc) => {
             const typeInfo = getFileTypeInfo(doc.file_type, doc.file_name)
+            const IconComponent = typeInfo.iconComponent
             return (
               <div
                 key={doc.id}
@@ -327,9 +356,9 @@ export default function DocumentsView({ ownerId, user, role, onNotify }) {
                 <div className="doc-card-top">
                   <div
                     className="doc-type-icon-box"
-                    style={{ background: `${typeInfo.color}18`, borderColor: `${typeInfo.color}40` }}
+                    style={{ background: `${typeInfo.color}15`, borderColor: `${typeInfo.color}35` }}
                   >
-                    <span className="doc-emoji">{typeInfo.icon}</span>
+                    <IconComponent size={22} color={typeInfo.color} />
                   </div>
                   <span className="doc-cat-badge">{doc.category || 'General'}</span>
                 </div>
@@ -361,14 +390,14 @@ export default function DocumentsView({ ownerId, user, role, onNotify }) {
                       onClick={() => setPreviewDoc(doc)}
                       title="Preview Document"
                     >
-                      👁 Preview
+                      <IconEye size={12} /> Preview
                     </button>
                     <button
                       className="doc-action-btn download-action"
                       onClick={(e) => downloadDocument(doc, e)}
                       title="Download Document"
                     >
-                      ⬇ Download
+                      <IconDownload size={12} /> Download
                     </button>
                     {isAdmin && (
                       <button
@@ -377,7 +406,7 @@ export default function DocumentsView({ ownerId, user, role, onNotify }) {
                         title="Delete Document"
                         disabled={deletingId === doc.id}
                       >
-                        🗑
+                        <IconTrash size={13} />
                       </button>
                     )}
                   </div>
@@ -404,6 +433,7 @@ export default function DocumentsView({ ownerId, user, role, onNotify }) {
             <tbody>
               {filteredDocs.map((doc) => {
                 const typeInfo = getFileTypeInfo(doc.file_type, doc.file_name)
+                const IconComponent = typeInfo.iconComponent
                 return (
                   <tr
                     key={doc.id}
@@ -412,7 +442,9 @@ export default function DocumentsView({ ownerId, user, role, onNotify }) {
                   >
                     <td>
                       <div className="doc-table-name">
-                        <span className="doc-table-icon">{typeInfo.icon}</span>
+                        <span className="doc-table-icon" style={{ display: 'flex', color: typeInfo.color }}>
+                          <IconComponent size={20} color={typeInfo.color} />
+                        </span>
                         <div>
                           <strong>{doc.name}</strong>
                           <div className="cell-sub">{doc.file_name}</div>
@@ -439,14 +471,14 @@ export default function DocumentsView({ ownerId, user, role, onNotify }) {
                     <td>
                       <div className="row-actions" onClick={(e) => e.stopPropagation()}>
                         <button onClick={() => setPreviewDoc(doc)} title="Preview">
-                          Preview
+                          <IconEye size={13} /> Preview
                         </button>
                         <button
                           className="primary"
                           onClick={(e) => downloadDocument(doc, e)}
                           title="Download"
                         >
-                          Download
+                          <IconDownload size={13} /> Download
                         </button>
                         {isAdmin && (
                           <button
@@ -455,7 +487,7 @@ export default function DocumentsView({ ownerId, user, role, onNotify }) {
                             title="Delete"
                             disabled={deletingId === doc.id}
                           >
-                            Delete
+                            <IconTrash size={13} />
                           </button>
                         )}
                       </div>
@@ -610,7 +642,7 @@ function UploadModal({ ownerId, user, onClose, onSuccess, onNotify }) {
         <div className="modal-header-with-close">
           <h2>Upload Document (Admin)</h2>
           <button className="ghost close-modal-btn" onClick={onClose} disabled={uploading}>
-            ✕
+            <IconX size={16} />
           </button>
         </div>
 
@@ -639,8 +671,8 @@ function UploadModal({ ownerId, user, onClose, onSuccess, onNotify }) {
 
             {file ? (
               <div className="dropzone-file-info">
-                <span className="file-icon-large">
-                  {getFileTypeInfo(file.type, file.name).icon}
+                <span className="file-icon-large" style={{ color: getFileTypeInfo(file.type, file.name).color }}>
+                  {React.createElement(getFileTypeInfo(file.type, file.name).iconComponent, { size: 36, color: getFileTypeInfo(file.type, file.name).color })}
                 </span>
                 <div className="file-details">
                   <strong>{file.name}</strong>
@@ -661,7 +693,9 @@ function UploadModal({ ownerId, user, onClose, onSuccess, onNotify }) {
               </div>
             ) : (
               <div className="dropzone-placeholder">
-                <div className="upload-cloud-icon">☁️</div>
+                <div className="upload-cloud-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+                  <IconUploadCloud size={44} color="var(--accent)" />
+                </div>
                 <strong>Drag and drop a document here, or click to browse</strong>
                 <p className="muted">
                   Supports PDF, Images, Word, Excel, PowerPoint, Code/Text, Archives, and more.
@@ -762,6 +796,7 @@ function DocumentPreviewModal({ doc, onClose, onDownload, isAdmin, onDelete, onN
   const [zoomLevel, setZoomLevel] = useState(1)
 
   const typeInfo = getFileTypeInfo(doc.file_type, doc.file_name)
+  const IconComponent = typeInfo.iconComponent
 
   useEffect(() => {
     let isMounted = true
@@ -853,7 +888,9 @@ function DocumentPreviewModal({ doc, onClose, onDownload, isAdmin, onDelete, onN
         {/* Preview Top Header */}
         <div className="preview-header">
           <div className="preview-title-info">
-            <span className="preview-type-icon">{typeInfo.icon}</span>
+            <span className="preview-type-icon" style={{ display: 'flex', color: typeInfo.color }}>
+              <IconComponent size={26} color={typeInfo.color} />
+            </span>
             <div>
               <h3>{doc.name}</h3>
               <div className="preview-meta-chips">
@@ -875,21 +912,29 @@ function DocumentPreviewModal({ doc, onClose, onDownload, isAdmin, onDelete, onN
               onClick={copyLink}
               title="Copy Document Link"
             >
-              🔗 Link
+              <IconLink size={14} /> Link
             </button>
             <button
               className="preview-btn"
               onClick={() => setIsFullScreen((prev) => !prev)}
               title={isFullScreen ? 'Exit Full Screen' : 'Full Screen'}
             >
-              {isFullScreen ? '⤢ Exit Full' : '⤢ Full Screen'}
+              {isFullScreen ? (
+                <>
+                  <IconMinimize size={14} /> Exit Full
+                </>
+              ) : (
+                <>
+                  <IconMaximize size={14} /> Full Screen
+                </>
+              )}
             </button>
             <button
               className="primary preview-btn"
               onClick={() => onDownload(doc)}
               title="Download File"
             >
-              ⬇ Download
+              <IconDownload size={14} /> Download
             </button>
             {isAdmin && (
               <button
@@ -897,7 +942,7 @@ function DocumentPreviewModal({ doc, onClose, onDownload, isAdmin, onDelete, onN
                 onClick={() => onDelete(doc)}
                 title="Delete Document (Admin)"
               >
-                🗑
+                <IconTrash size={14} />
               </button>
             )}
             <button
@@ -905,7 +950,7 @@ function DocumentPreviewModal({ doc, onClose, onDownload, isAdmin, onDelete, onN
               onClick={onClose}
               title="Close Preview (Esc)"
             >
-              ✕
+              <IconX size={16} />
             </button>
           </div>
         </div>
@@ -919,11 +964,13 @@ function DocumentPreviewModal({ doc, onClose, onDownload, isAdmin, onDelete, onN
             </div>
           ) : previewError ? (
             <div className="preview-fallback-card">
-              <div className="fallback-icon">⚠️</div>
+              <div className="fallback-icon" style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
+                <IconAlertTriangle size={42} color="var(--amber)" />
+              </div>
               <h4>Preview Note</h4>
               <p>{previewError}</p>
-              <button className="primary" onClick={() => onDownload(doc)}>
-                Download File to View
+              <button className="primary" onClick={() => onDownload(doc)} style={{ marginTop: 14 }}>
+                <IconDownload size={14} /> Download File to View
               </button>
             </div>
           ) : (
@@ -981,7 +1028,7 @@ function DocumentPreviewModal({ doc, onClose, onDownload, isAdmin, onDelete, onN
                     <span>Text Preview • {doc.file_name}</span>
                     <button
                       className="ghost"
-                      style={{ padding: '2px 8px', fontSize: 12 }}
+                      style={{ padding: '4px 10px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}
                       onClick={() => {
                         if (textContent) {
                           navigator.clipboard.writeText(textContent)
@@ -989,7 +1036,7 @@ function DocumentPreviewModal({ doc, onClose, onDownload, isAdmin, onDelete, onN
                         }
                       }}
                     >
-                      Copy All
+                      <IconCopy size={13} /> Copy All
                     </button>
                   </div>
                   <pre className="text-preview-code">
@@ -1001,7 +1048,9 @@ function DocumentPreviewModal({ doc, onClose, onDownload, isAdmin, onDelete, onN
               {/* AUDIO PREVIEW */}
               {typeInfo.kind === 'audio' && (
                 <div className="media-preview-container">
-                  <span className="media-large-icon">🎵</span>
+                  <div className="media-large-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+                    <IconMusic size={56} color="var(--accent)" />
+                  </div>
                   <h4>{doc.name}</h4>
                   <audio controls src={docUrl} className="audio-player">
                     Your browser does not support the audio element.
@@ -1025,9 +1074,9 @@ function DocumentPreviewModal({ doc, onClose, onDownload, isAdmin, onDelete, onN
                 <div className="preview-fallback-card">
                   <div
                     className="fallback-icon-box"
-                    style={{ background: `${typeInfo.color}15`, borderColor: `${typeInfo.color}40` }}
+                    style={{ background: `${typeInfo.color}15`, borderColor: `${typeInfo.color}35`, color: typeInfo.color }}
                   >
-                    <span style={{ fontSize: 48 }}>{typeInfo.icon}</span>
+                    <IconComponent size={44} color={typeInfo.color} />
                   </div>
                   <h3>{doc.name}</h3>
                   <p className="fallback-filename">{doc.file_name}</p>
@@ -1048,7 +1097,7 @@ function DocumentPreviewModal({ doc, onClose, onDownload, isAdmin, onDelete, onN
                       className="primary download-prominent-btn"
                       onClick={() => onDownload(doc)}
                     >
-                      ⬇ Download Document ({fmtFileSize(doc.file_size)})
+                      <IconDownload size={16} /> Download Document ({fmtFileSize(doc.file_size)})
                     </button>
                   </div>
                 </div>

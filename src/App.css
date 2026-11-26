@@ -10,6 +10,12 @@
   flex-direction: column;
 }
 
+.svg-icon {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
 /* ===== Floating Frosted Header ===== */
 header.header {
   background: rgba(11, 15, 23, 0.82);
